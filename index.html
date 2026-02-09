@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>일정 투표</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .schedule-grid {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th.date-header {
+            background: #5568d3;
+            font-size: 1.1em;
+        }
+
+        td.name-cell {
+            font-weight: 600;
+            background: #f8f9fa;
+            text-align: left;
+        }
+
+        .checkbox-cell {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .checkbox-cell:hover {
+            background: #f0f0f0;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .summary-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 10px;
+        }
+
+        .summary-section h2 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+        }
+
+        .time-slot-summary {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #4caf50;
+        }
+
+        .best-time {
+            background: #c8e6c9;
+            font-weight: 600;
+        }
+
+        .participant-count {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+
+        .participants-list {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .edit-btn, .delete-btn {
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .edit-btn {
+            background: #ffc107;
+        }
+
+        .edit-btn:hover {
+            background: #e0a800;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .input-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            input[type="text"] {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📅 일정 투표</h1>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label for="participantName">이름:</label>
+                <input type="text" id="participantName" placeholder="이름을 입력하세요">
+                <button id="submitBtn" onclick="submitVote()">투표하기</button>
+            </div>
+        </div>
+
+        <div class="schedule-grid">
+            <table id="scheduleTable">
+                <thead>
+                    <tr>
+                        <th rowspan="2">참가자</th>
+                        <th colspan="6" class="date-header">2월 10일 (월)</th>
+                        <th colspan="12" class="date-header">2월 11일 (화)</th>
+                        <th colspan="3" class="date-header">금요일</th>
+                    </tr>
+                    <tr id="timeSlots"></tr>
+                </thead>
+                <tbody id="votesBody">
+                    <tr id="currentVoteRow" style="display: none;">
+                        <td class="name-cell"><span id="currentVoterName"></span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="summary-section">
+            <h2>📊 투표 결과 요약</h2>
+            <div id="summaryContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 시간대 데이터
+        const timeSlots = [
+            { date: '2월 10일', times: ['14:00', '15:00', '16:00', '17:00', '18:00', '19:00'] },
+            { date: '2월 11일', times: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'] },
+            { date: '금요일', times: ['14:00', '15:00', '16:00'] }
+        ];
+
+        let votes = [];
+        let editingIndex = -1;
+
+        // 시간대 헤더 생성
+        function initializeTimeSlots() {
+            const timeSlotsRow = document.getElementById('timeSlots');
+            timeSlots.forEach(slot => {
+                slot.times.forEach(time => {
+                    const th = document.createElement('th');
+                    th.textContent = time;
+                    timeSlotsRow.appendChild(th);
+                });
+            });
+        }
+
+        // 현재 투표 행 생성
+        function initializeCurrentVoteRow() {
+            const row = document.getElementById('currentVoteRow');
+            timeSlots.forEach(slot => {
+                slot.times.forEach((time, index) => {
+                    const td = document.createElement('td');
+                    td.className = 'checkbox-cell';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.id = `slot_${slot.date}_${time}`;
+                    td.appendChild(checkbox);
+                    row.appendChild(td);
+                });
+            });
+        }
+
+        // 투표 제출
+        function submitVote() {
+            const nameInput = document.getElementById('participantName');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                alert('이름을 입력해주세요!');
+                return;
+            }
+
+            // 체크된 시간대 수집
+            const selectedSlots = [];
+            const checkboxes = document.querySelectorAll('#currentVoteRow input[type="checkbox"]');
+            let slotIndex = 0;
+            
+            timeSlots.forEach(slot => {
+                slot.times.forEach(time => {
+                    if (checkboxes[slotIndex].checked) {
+                        selectedSlots.push(`${slot.date} ${time}`);
+                    }
+                    slotIndex++;
+                });
+            });
+
+            if (selectedSlots.length === 0) {
+                alert('최소 하나의 시간대를 선택해주세요!');
+                return;
+            }
+
+            if (editingIndex >= 0) {
+                votes[editingIndex] = { name, slots: selectedSlots };
+                editingIndex = -1;
+                document.getElementById('submitBtn').textContent = '투표하기';
+            } else {
+                votes.push({ name, slots: selectedSlots });
+            }
+
+            // 입력 초기화
+            nameInput.value = '';
+            checkboxes.forEach(cb => cb.checked = false);
+            document.getElementById('currentVoteRow').style.display = 'none';
+
+            renderVotes();
+            updateSummary();
+        }
+
+        // 투표 목록 렌더링
+        function renderVotes() {
+            const tbody = document.getElementById('votesBody');
+            const currentRow = document.getElementById('currentVoteRow');
+            
+            // 기존 투표 행 제거
+            while (tbody.firstChild && tbody.firstChild !== currentRow) {
+                tbody.removeChild(tbody.firstChild);
+            }
+
+            votes.forEach((vote, index) => {
+                const row = document.createElement('tr');
+                
+                // 이름 셀
+                const nameCell = document.createElement('td');
+                nameCell.className = 'name-cell';
+                nameCell.innerHTML = `
+                    ${vote.name}
+                    <button class="edit-btn" onclick="editVote(${index})">수정</button>
+                    <button class="delete-btn" onclick="deleteVote(${index})">삭제</button>
+                `;
+                row.appendChild(nameCell);
+
+                // 시간대 체크박스
+                let slotIndex = 0;
+                timeSlots.forEach(slot => {
+                    slot.times.forEach(time => {
+                        const td = document.createElement('td');
+                        const slotKey = `${slot.date} ${time}`;
+                        if (vote.slots.includes(slotKey)) {
+                            td.innerHTML = '✓';
+                            td.style.background = '#c8e6c9';
+                            td.style.fontWeight = 'bold';
+                            td.style.fontSize = '1.2em';
+                            td.style.color = '#2e7d32';
+                        }
+                        row.appendChild(td);
+                        slotIndex++;
+                    });
+                });
+
+                tbody.insertBefore(row, currentRow);
+            });
+
+            // 현재 투표 행 표시
+            if (document.getElementById('participantName').value.trim()) {
+                currentRow.style.display = '';
+                document.getElementById('currentVoterName').textContent = document.getElementById('participantName').value.trim();
+            }
+        }
+
+        // 투표 수정
+        function editVote(index) {
+            const vote = votes[index];
+            document.getElementById('participantName').value = vote.name;
+            
+            // 체크박스 설정
+            const checkboxes = document.querySelectorAll('#currentVoteRow input[type="checkbox"]');
+            let slotIndex = 0;
+            
+            timeSlots.forEach(slot => {
+                slot.times.forEach(time => {
+                    const slotKey = `${slot.date} ${time}`;
+                    checkboxes[slotIndex].checked = vote.slots.includes(slotKey);
+                    slotIndex++;
+                });
+            });
+
+            document.getElementById('currentVoteRow').style.display = '';
+            document.getElementById('currentVoterName').textContent = vote.name;
+            document.getElementById('submitBtn').textContent = '수정 완료';
+            editingIndex = index;
+        }
+
+        // 투표 삭제
+        function deleteVote(index) {
+            if (confirm('정말 삭제하시겠습니까?')) {
+                votes.splice(index, 1);
+                renderVotes();
+                updateSummary();
+            }
+        }
+
+        // 요약 업데이트
+        function updateSummary() {
+            const summaryContent = document.getElementById('summaryContent');
+            
+            if (votes.length === 0) {
+                summaryContent.innerHTML = '<p style="color: #666;">아직 투표가 없습니다.</p>';
+                return;
+            }
+
+            const slotCounts = {};
+            
+            // 각 시간대별 투표 수 계산
+            timeSlots.forEach(slot => {
+                slot.times.forEach(time => {
+                    const slotKey = `${slot.date} ${time}`;
+                    slotCounts[slotKey] = {
+                        count: 0,
+                        participants: []
+                    };
+                });
+            });
+
+            votes.forEach(vote => {
+                vote.slots.forEach(slot => {
+                    if (slotCounts[slot]) {
+                        slotCounts[slot].count++;
+                        slotCounts[slot].participants.push(vote.name);
+                    }
+                });
+            });
+
+            // 가장 많은 투표를 받은 시간대 찾기
+            const maxCount = Math.max(...Object.values(slotCounts).map(s => s.count));
+
+            // 결과 표시
+            let html = '';
+            Object.entries(slotCounts).forEach(([slot, data]) => {
+                if (data.count > 0) {
+                    const isBest = data.count === maxCount;
+                    html += `
+                        <div class="time-slot-summary ${isBest ? 'best-time' : ''}">
+                            <strong>${slot}</strong>
+                            <span class="participant-count">${data.count}명</span>
+                            ${isBest ? ' 🏆 최다 투표' : ''}
+                            <div class="participants-list">${data.participants.join(', ')}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            summaryContent.innerHTML = html;
+        }
+
+        // 이름 입력 시 현재 투표 행 표시
+        document.getElementById('participantName').addEventListener('input', function(e) {
+            const currentRow = document.getElementById('currentVoteRow');
+            const currentVoterName = document.getElementById('currentVoterName');
+            
+            if (e.target.value.trim()) {
+                currentRow.style.display = '';
+                currentVoterName.textContent = e.target.value.trim();
+            } else {
+                currentRow.style.display = 'none';
+            }
+        });
+
+        // 초기화
+        initializeTimeSlots();
+        initializeCurrentVoteRow();
+        updateSummary();
+    </script>
+</body>
+</html>
